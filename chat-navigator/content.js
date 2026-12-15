@@ -191,15 +191,14 @@
     if (!messages.length) {
       clearTimeout(noMessagesTimer);
       noMessagesTimer = setTimeout(() => {
-        if (!getMessages().length) {
-          console.debug("[ChatNav] No user prompts found for this conversation.");
-        }
-      }, 3000);
-      host.remove();
-      currentMessages = [];
-      activeObserver?.disconnect();
-      visibleMessages.clear();
-      messageTicks.clear();
+        if (getMessages().length) return;
+        host.remove();
+        currentMessages = [];
+        activeObserver?.disconnect();
+        visibleMessages.clear();
+        messageTicks.clear();
+        console.debug("[ChatNav] No user prompts found for this conversation.");
+      }, 1500);
       return;
     }
 
@@ -210,6 +209,7 @@
       return;
     }
 
+    if (!host.isConnected) document.documentElement.append(host);
     if (sameMessages(messages) && !force) return;
 
     currentMessages = messages;

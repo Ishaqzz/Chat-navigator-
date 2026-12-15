@@ -101,7 +101,7 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
   // Switching to an empty chat removes the rail
   w.history.pushState({}, "", "/chat/xyz");
   w.document.getElementById("conversation").replaceChildren();
-  await sleep(1300);
+  await sleep(2300);
   check("empty chat removes the rail", host() === null);
 
   const ok = results.every(Boolean);
