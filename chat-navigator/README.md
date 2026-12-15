@@ -1,12 +1,13 @@
 # Chat Prompt Navigator
 
-Chat Prompt Navigator is a lightweight Chrome extension that adds a slim, scrollable rail to supported AI chat pages. Each dash represents a prompt you sent. Hover a dash to preview the prompt, click it to scroll to that message, and use the highlighted dash to see which prompt is currently in view.
+Chat Prompt Navigator is a lightweight Chrome extension that adds a slim, scrollable rail to supported AI chat pages. Each dash represents a prompt you sent. Hover the rail to expand a floating card that previews each prompt, click a dash to scroll to that message, and use the highlighted dash to see which prompt is currently in view.
 
 Supported sites:
 
-- [claude.ai](https://claude.ai/) (primary target)
+- [gemini.google.com](https://gemini.google.com/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
-- [gemini.google.com](https://gemini.google.com/)
+
+The Claude entry in `adapters.js` is kept for reference only. Its selectors are unverified and Claude is no longer a focus of this project.
 
 The extension processes page content locally in the content script. It does not send data anywhere and makes no network requests.
 
@@ -43,9 +44,9 @@ Selectors can drift when a site's interface changes. To find or verify one:
 
 ## Settings and shortcuts
 
-- **Enable prompt rail** toggles the rail.
-- **Rail side** places it on the left or right edge.
-- **Show number labels** labels each prompt tick by order.
+- **Enable Navigator** toggles the rail.
+- **Rail Position** places it on the left or right edge.
+- **Show Prompt Numbers** labels each prompt tick by order.
 - **Alt+Up** jumps to the previous prompt; **Alt+Down** jumps to the next prompt. Shortcuts are ignored while typing in an editable field.
 
 Settings are stored with `chrome.storage.sync` and applied live in open tabs.

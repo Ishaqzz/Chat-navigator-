@@ -4,7 +4,7 @@ A lightweight Chrome extension (Manifest V3) that adds a slim, scrollable rail t
 
 Each dash on the rail represents a user prompt:
 
-- **Hover** a dash to preview the prompt text.
+- **Hover the rail** to expand a floating card that previews each prompt.
 - **Click** a dash to scroll that prompt into view.
 - The **highlighted dash** shows which prompt is currently in view.
 
@@ -12,10 +12,10 @@ The extension runs entirely in the content script. It makes no network requests 
 
 ## Supported sites
 
-- [claude.ai](https://claude.ai/) (primary target)
+- [gemini.google.com](https://gemini.google.com/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
-- [gemini.google.com](https://gemini.google.com/)
 
+The Claude adapter is kept in `chat-navigator/adapters.js` for reference only. Its selectors are unverified and Claude is no longer a focus of this project.
 
 ## Install
 
@@ -31,9 +31,9 @@ There is no build step and no runtime dependencies.
 
 Click the extension icon in Chrome's toolbar to open the popup:
 
-- **Enable prompt rail** — show or hide the rail.
-- **Rail side** — place the rail on the left or right edge.
-- **Show number labels** — label each dash with its prompt number.
+- **Enable Navigator** — show or hide the rail.
+- **Rail Position** — place the rail on the left or right edge.
+- **Show Prompt Numbers** — label each dash with its prompt number.
 
 Settings are saved with `chrome.storage.sync` and applied live to open tabs.
 
@@ -83,9 +83,9 @@ npm install
 npm test
 ```
 
-The test suite uses jsdom and stubbed Chrome APIs against `test/mock-chat.html`. It checks rail injection, ticks, scrolling, shortcuts, live settings, streaming rebuild behavior, and empty-chat cleanup.
+The test suite uses jsdom and stubbed Chrome APIs against `test/mock-chat.html`, `test/mock-gemini.html`, and `test/mock-chatgpt.html`. It checks rail injection, ticks, scrolling, shortcuts, live settings, streaming rebuild behavior, empty-chat cleanup, and the Gemini and ChatGPT adapters.
 
-To verify a Claude or ChatGPT adapter on a real chat, open DevTools on the conversation page and run:
+To verify a Gemini or ChatGPT adapter on a real chat, open DevTools on the conversation page and run:
 
 ```javascript
 document.querySelectorAll('YOUR_USER_MESSAGE_SELECTOR')
