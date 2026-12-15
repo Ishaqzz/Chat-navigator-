@@ -1,4 +1,8 @@
 node_modules/
-test/chrome-live-profile/
+test/chrome-profile/
 test-output.txt
 *.log
+
+test/chrome-live-profile/
+test/chrome-profile/
+test/.ext-test/
