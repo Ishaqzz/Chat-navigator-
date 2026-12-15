@@ -1,0 +1,23 @@
+{
+  "name": "extention",
+  "version": "1.0.0",
+  "description": "Chrome extension that adds a prompt navigation rail to AI chat pages",
+  "license": "MIT",
+  "scripts": {
+    "test": "node test/logic.test.js"
+  },
+  "devDependencies": {
+    "jsdom": "^26.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ishaqzz/Chat-navigator-.git"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Ishaqzz/Chat-navigator-/issues"
+  },
+  "homepage": "https://github.com/Ishaqzz/Chat-navigator-#readme"
+}

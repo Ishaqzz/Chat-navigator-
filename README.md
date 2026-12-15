@@ -53,7 +53,7 @@ chat-navigator/       Unpacked Chrome extension
   popup.html          Settings popup markup
   popup.js            Settings popup logic
   README.md           Extension-specific documentation
-test/                 Playwright end-to-end test and mock chat page
+test/                 Browser-free jsdom logic test and mock chat page
 ```
 
 ## Development
@@ -75,14 +75,14 @@ To find stable selectors with DevTools:
 
 ### Testing
 
-Run the full Playwright test suite with:
+Run the browser-free logic test with:
 
 ```bash
 npm install
 npm test
 ```
 
-The test suite launches bundled Chromium with a test-only copy of the extension against a local HTTP mock chat page. It checks ticks, tooltips, navigation, active highlighting, live updates, shortcuts, popup settings, and streaming behavior.
+The test suite uses jsdom and stubbed Chrome APIs against `test/mock-chat.html`. It checks rail injection, ticks, scrolling, shortcuts, live settings, streaming rebuild behavior, and empty-chat cleanup.
 
 To verify a Claude or ChatGPT adapter on a real chat, open DevTools on the conversation page and run:
 

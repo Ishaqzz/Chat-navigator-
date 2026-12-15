@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Claude-style ChatNav Mock</title>
+  <style>
+    :root { color-scheme: light; font-family: Georgia, serif; }
+    :root.dark { color-scheme: dark; background: #171717; color: #eee; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 96px 64px 140px; }
+    .toolbar { position: fixed; top: 12px; left: 12px; z-index: 30; display: flex; gap: 8px; }
+    button.control { font: 14px system-ui, sans-serif; padding: 8px 12px; }
+    .message { min-height: 160px; margin: 24px 0; padding: 24px; border: 1px solid #aaa5; border-radius: 8px; }
+    .message.assistant { background: #77777712; }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <button class="control" id="add-message" type="button">Add message</button>
+    <button class="control" id="stream-message" type="button">Simulate streaming</button>
+  </div>
+  <main id="conversation"></main>
+  <script>
+    const conversation = document.getElementById("conversation");
+
+    function appendMessage(index) {
+      const isUser = index % 2 === 0;
+      const message = document.createElement("article");
+      message.className = `message ${isUser ? "user" : "assistant"}`;
+      if (isUser) {
+        message.setAttribute("data-testid", "user-message");
+        message.setAttribute("data-is-user-message", "true");
+      } else {
+        message.setAttribute("data-testid", "assistant-message");
+      }
+      message.innerHTML = `<h2>${isUser ? "User" : "Assistant"} message ${index + 1}</h2><p>${isUser ? "Prompt" : "Response"} content for message ${index + 1}. This is enough text to make the page scroll.</p>`;
+      conversation.append(message);
+      return message;
+    }
+
+    for (let index = 0; index < 60; index += 1) appendMessage(index);
+
+    let nextIndex = 60;
+    document.getElementById("add-message").addEventListener("click", () => {
+      appendMessage(nextIndex++);
+    });
+
+    document.getElementById("stream-message").addEventListener("click", () => {
+      const userIndex = nextIndex % 2 === 0 ? nextIndex : nextIndex + 1;
+      nextIndex = userIndex + 1;
+      appendMessage(userIndex);
+
+      let lastAssistant = appendMessage(nextIndex++);
+      const paragraph = lastAssistant.querySelector("p");
+      const started = Date.now();
+      const timer = setInterval(() => {
+        paragraph.textContent += " streaming";
+        if (Date.now() - started >= 5000) clearInterval(timer);
+      }, 50);
+    });
+  </script>
+</body>
+</html>
