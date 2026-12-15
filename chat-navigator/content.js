@@ -67,11 +67,23 @@
     }
     .tick.labeled {
       width: auto;
-      min-width: 18px;
-      height: 16px;
-      min-height: 16px;
-      padding: 0 3px;
-      font: 9px/16px system-ui, sans-serif;
+      min-width: 20px;
+      height: 18px;
+      min-height: 18px;
+      padding: 0 4px;
+      border-radius: 4px;
+      color: CanvasText;
+      font: 600 11px/18px system-ui, sans-serif;
+      text-align: center;
+    }
+    .tick.labeled::before {
+      display: none;
+    }
+    .tick.labeled:hover,
+    .tick.labeled:focus-visible,
+    .tick.labeled.active {
+      background: #4b8cff;
+      color: #ffffff;
     }
     .tick:hover::before, .tick:focus-visible::before, .tick.active::before {
       background: #4b8cff;
@@ -80,13 +92,16 @@
     .tooltip {
       position: fixed;
       right: 36px;
-      max-width: 260px;
-      padding: 7px 9px;
+      width: max-content;
+      max-width: 220px;
+      padding: 5px 9px;
       border-radius: 6px;
       background: CanvasText;
       color: Canvas;
-      font: 12px/1.4 system-ui, sans-serif;
-      overflow-wrap: anywhere;
+      font: 12px/1.3 system-ui, sans-serif;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       pointer-events: none;
       box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
     }
@@ -122,11 +137,28 @@
   const visibleMessages = new Set();
   const messageTicks = new Map();
 
-  function getMessages() {
-    const root = document.querySelector(adapter.container) || document.body;
-    const messages = Array.from(root.querySelectorAll(adapter.userMsg));
+  function resolveContainer() {
+    const selectors = Array.isArray(adapter.container)
+      ? adapter.container
+      : [adapter.container].filter(Boolean);
+    for (const selector of selectors) {
+      const el = document.querySelector(selector);
+      if (el) return el;
+    }
+    return document.body;
+  }
 
-    return [...new Set(messages)];
+  function getMessages() {
+    const root = resolveContainer();
+    const selectors = Array.isArray(adapter.userMsg)
+      ? adapter.userMsg
+      : [adapter.userMsg].filter(Boolean);
+
+    for (const selector of selectors) {
+      const matches = Array.from(root.querySelectorAll(selector));
+      if (matches.length) return [...new Set(matches)];
+    }
+    return [];
   }
 
   function sameMessages(nextMessages) {
@@ -233,7 +265,11 @@
         const bounds = tick.getBoundingClientRect();
         const hostBounds = host.getBoundingClientRect();
         const prompt = (message.innerText || message.textContent || "").replace(/\s+/g, " ").trim();
-        const tooltipText = prompt.length > 100 ? `${prompt.slice(0, 100)}...` : prompt;
+        const words = prompt.split(" ").filter(Boolean);
+        const shortPreview = words.slice(0, 5).join(" ");
+        const tooltipText = words.length > 5 || shortPreview.length > 36
+          ? `${shortPreview.slice(0, 36).trimEnd()}...`
+          : shortPreview;
         tooltip.style.top = `${Math.max(4, bounds.top - hostBounds.top + bounds.height / 2 - 16)}px`;
         tooltip.style.left = settings.side === "left" ? "36px" : "auto";
         tooltip.style.right = settings.side === "left" ? "auto" : "36px";
