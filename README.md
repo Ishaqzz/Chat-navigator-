@@ -15,7 +15,6 @@ The extension runs entirely in the content script. It makes no network requests 
 - [claude.ai](https://claude.ai/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
 
-`http://localhost/*` is also enabled for the local mock chat page used by the test suite.
 
 ## Install
 
@@ -51,7 +50,6 @@ chat-navigator/       Unpacked Chrome extension
   manifest.json       Extension manifest (MV3)
   adapters.js         Per-site selectors for user prompts and chat container
   content.js          Rail UI, scrolling, active tracking, shortcuts
-  background.js       MV3 service worker
   popup.html          Settings popup markup
   popup.js            Settings popup logic
   README.md           Extension-specific documentation
@@ -62,7 +60,7 @@ test/                 Playwright end-to-end test and mock chat page
 
 ### Adding or fixing a site adapter
 
-1. Add the site's HTTPS match pattern to `host_permissions` and `content_scripts.matches` in `chat-navigator/manifest.json`.
+1. Add the site's HTTPS match pattern to `content_scripts.matches` in `chat-navigator/manifest.json`.
 2. Add a hostname entry to `ChatNavAdapters` in `chat-navigator/adapters.js` with:
    - `userMsg` — a CSS selector that matches one element per user prompt.
    - `container` — a CSS selector for the scrolling chat container.
@@ -75,17 +73,24 @@ To find stable selectors with DevTools:
 3. Test the selector in the Console with `document.querySelectorAll('YOUR_SELECTOR')` and confirm it matches only user prompts.
 4. Update `adapters.js`, reload the extension, and verify prompt counts, navigation, active highlighting, and chat switching.
 
-### Running the tests
+### Testing
 
-The test suite launches Chromium with the unpacked extension against a local mock chat page.
+Run the full Playwright test suite with:
 
 ```bash
 npm install
-npx playwright install chromium
 npm test
 ```
 
-`npm test` runs `test/run.mjs`, starts a local server on port 4173, checks rail behavior (ticks, tooltips, navigation, active highlighting, live updates, shortcuts, popup settings), and saves rail screenshots to `test/screenshots/`.
+The test suite launches bundled Chromium with a test-only copy of the extension against a local HTTP mock chat page. It checks ticks, tooltips, navigation, active highlighting, live updates, shortcuts, popup settings, and streaming behavior.
+
+To verify a Claude or ChatGPT adapter on a real chat, open DevTools on the conversation page and run:
+
+```javascript
+document.querySelectorAll('YOUR_USER_MESSAGE_SELECTOR')
+```
+
+Confirm the result contains one element per user prompt and no assistant responses or composer elements. Do not assume the selector is valid until you verify it manually.
 
 ## Known limitations
 
