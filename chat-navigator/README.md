@@ -6,6 +6,7 @@ Supported sites:
 
 - [claude.ai](https://claude.ai/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
+- [gemini.google.com](https://gemini.google.com/)
 
 The extension processes page content locally in the content script. It does not send data anywhere and makes no network requests.
 

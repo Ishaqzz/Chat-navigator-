@@ -104,6 +104,90 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
   await sleep(2300);
   check("empty chat removes the rail", host() === null);
 
+  // --- Gemini / ChatGPT adapter fixtures (jsdom only, no live sites) ---
+  const mockGeminiHtml = fs.readFileSync(path.join(__dirname, "mock-gemini.html"), "utf8");
+  const mockChatgptHtml = fs.readFileSync(path.join(__dirname, "mock-chatgpt.html"), "utf8");
+
+  function createEnv(url, htmlText) {
+    const envDom = new JSDOM(htmlText, { runScripts: "dangerously", url, pretendToBeVisual: true });
+    const envW = envDom.window;
+    envW.chrome = {
+      runtime: { lastError: null },
+      storage: {
+        sync: {
+          get(d, cb) { cb({ ...d }); },
+          set(v, cb) { cb && cb(); }
+        },
+        onChanged: { addListener() {} }
+      }
+    };
+    envW.IntersectionObserver = class {
+      constructor(cb) { this.cb = cb; }
+      observe(el) { this.cb([{ target: el, isIntersecting: true }]); }
+      disconnect() {}
+    };
+    envW.Element.prototype.scrollIntoView = function () { envW.__scrolled = this; };
+    envW.eval(adapters);
+    envW.eval(content);
+    return envW;
+  }
+
+  const envTicks = (envW) => envW.document.querySelector("#chat-prompt-navigator")?.shadowRoot.querySelectorAll(".tick");
+
+  const adapterCfg = w.ChatNavAdapters;
+  check("chatgpt adapter: virtualized with 4 ordered selectors in main",
+    adapterCfg["chatgpt.com"].virtualized === true &&
+    adapterCfg["chatgpt.com"].userMsg.length === 4 &&
+    adapterCfg["chatgpt.com"].container.join(",") === "main");
+  check("gemini adapter: not virtualized, single selector in main",
+    adapterCfg["gemini.google.com"].virtualized === false &&
+    adapterCfg["gemini.google.com"].userMsg.length === 1 &&
+    adapterCfg["gemini.google.com"].container.join(",") === "main");
+  check("claude adapter: not virtualized (selector unverified, unchanged)",
+    adapterCfg["claude.ai"].virtualized === false && adapterCfg["claude.ai"].userMsg.length === 1);
+
+  // Gemini: user-query inside main, 1 tick per prompt
+  const gemW = createEnv("https://gemini.google.com/app/abc", mockGeminiHtml);
+  await sleep(100);
+  const gemUsers = gemW.document.querySelectorAll(adapterCfg["gemini.google.com"].userMsg[0]);
+  check("gemini rail has one tick per user prompt (3)", envTicks(gemW).length === 3 && gemUsers.length === 3,
+    `ticks=${envTicks(gemW).length}`);
+  envTicks(gemW)[1].click();
+  check("gemini tick 2 scrolls to prompt 2", gemW.__scrolled === gemUsers[1]);
+
+  // ChatGPT (current DOM): legacy selector matches 0, primary selector matches 4/4
+  const gptW = createEnv("https://chatgpt.com/c/abc", mockChatgptHtml);
+  await sleep(100);
+  const gptAdapter = adapterCfg["chatgpt.com"];
+  const gptPrimary = gptW.document.querySelectorAll(gptAdapter.userMsg[0]);
+  const gptLegacyCount = gptW.document.querySelectorAll(gptAdapter.userMsg[gptAdapter.userMsg.length - 1]).length;
+  check("chatgpt legacy selector matches 0 on current DOM", gptLegacyCount === 0, `legacy=${gptLegacyCount}`);
+  check("chatgpt rail has one tick per user prompt (4)", envTicks(gptW).length === 4 && gptPrimary.length === 4,
+    `ticks=${envTicks(gptW).length}`);
+  envTicks(gptW)[2].click();
+  check("chatgpt tick 3 scrolls to prompt 3", gptW.__scrolled === gptPrimary[2]);
+
+  // ChatGPT fallback: only the 2nd selector present
+  const bubbleW = createEnv("https://chatgpt.com/c/def",
+    `<!doctype html><body><main><div data-user-message-bubble="true"><p>Q1</p></div><div><p>A1</p></div><div data-user-message-bubble="true"><p>Q2</p></div></main></body>`);
+  await sleep(100);
+  check("chatgpt falls back to bubble selector (2 ticks)", envTicks(bubbleW).length === 2,
+    `ticks=${envTicks(bubbleW).length}`);
+
+  // ChatGPT fallback: only the legacy trailing selector present
+  const legacyW = createEnv("https://chatgpt.com/c/ghi",
+    `<!doctype html><body><main><div data-message-author-role="user"><p>Q1</p></div><div><p>A1</p></div><div data-message-author-role="user"><p>Q2</p></div></main></body>`);
+  await sleep(100);
+  check("chatgpt falls back to legacy selector (2 ticks)", envTicks(legacyW).length === 2,
+    `ticks=${envTicks(legacyW).length}`);
+
+  // Ordered arrays: first matching selector wins (no merging across selectors)
+  const precW = createEnv("https://chatgpt.com/c/jkl",
+    `<!doctype html><body><main><div data-conversation-role="user"><p>Q1</p></div><div data-message-author-role="user"><p>X1</p></div><div data-conversation-role="user"><p>Q2</p></div><div data-message-author-role="user"><p>X2</p></div><div data-message-author-role="user"><p>X3</p></div></main></body>`);
+  await sleep(100);
+  check("chatgpt first selector wins over legacy (2 ticks, not 5)", envTicks(precW).length === 2,
+    `ticks=${envTicks(precW).length}`);
+
   const ok = results.every(Boolean);
   console.log(ok ? "ALL PASS" : "SOME FAIL");
   process.exit(ok ? 0 : 1);

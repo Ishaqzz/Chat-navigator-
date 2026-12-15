@@ -19,7 +19,11 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://claude.ai/*", "https://chatgpt.com/*"],
+      "matches": [
+        "https://claude.ai/*",
+        "https://chatgpt.com/*",
+        "https://gemini.google.com/*"
+      ],
       "js": ["adapters.js", "content.js"],
       "run_at": "document_idle"
     }

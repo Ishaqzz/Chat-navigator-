@@ -4,27 +4,34 @@ Status for the chat provider adapters. These notes do not mean that a selector i
 
 ## Claude
 
-**Status: not yet researched.**
+**Status: unverified.** Selector kept as-is pending manual verification on a live site (checked 2026-12-16).
 
 - Host: `claude.ai`
-- User-message selector: pending verification
-- Conversation container: pending verification
+- User-message selector: `[data-testid="user-message"]` (unverified)
+- Conversation container: `main`
+- Virtualized: `false`
 - Research file: `research/claude.ai.json`
 
 ## ChatGPT
 
-**Status: not yet researched.**
+**Status: verified live 2026-12-16.** The legacy selector below now returns `0` on the current DOM; the first three selectors each matched 1:1 per user prompt (4 out of 4) in the tested thread. Selectors are ordered — the first selector with matches wins.
 
 - Host: `chatgpt.com`
-- User-message selector: pending verification
-- Conversation container: pending verification
+- User-message selectors (ordered):
+  1. `[data-conversation-role="user"]`
+  2. `[data-user-message-bubble="true"]`
+  3. `[data-transcript-key^="user-message-"]`
+  4. `[data-message-author-role="user"]` (legacy trailing fallback; currently matches `0`)
+- Conversation container: `main`
+- Virtualized: `true` — the DOM exposes `[data-virtualized-turn]` attributes, but the prompt count did not change in the tested 4-prompt thread. No unmounted-prompt caching yet: the rail only sees currently mounted prompts.
 - Research file: `research/chatgpt.com.json`
 
 ## Gemini
 
-**Status: not yet researched.**
+**Status: verified live 2026-12-16.** `user-query` inside `main` matched 3:3 with sent prompts, and the extension rail was verified working on the live page.
 
-- Host: Gemini hostname pending verification
-- User-message selector: pending verification
-- Conversation container: pending verification
-- Research file: `research/<gemini-hostname>.json`
+- Host: `gemini.google.com`
+- User-message selector: `user-query`
+- Conversation container: `main`
+- Virtualized: `false`
+- Research file: `research/gemini.google.com.json`

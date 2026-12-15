@@ -14,6 +14,7 @@ The extension runs entirely in the content script. It makes no network requests 
 
 - [claude.ai](https://claude.ai/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
+- [gemini.google.com](https://gemini.google.com/)
 
 
 ## Install
