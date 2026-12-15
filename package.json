@@ -19,5 +19,6 @@
   "bugs": {
     "url": "https://github.com/Ishaqzz/Chat-navigator-/issues"
   },
-  "homepage": "https://github.com/Ishaqzz/Chat-navigator-#readme"
+  "homepage": "https://github.com/Ishaqzz/Chat-navigator-#readme",
+  "dependencies": []
 }

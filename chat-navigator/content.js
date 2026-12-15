@@ -11,6 +11,12 @@
     }
   };
 
+  const PROXIMITY = {
+    radius: 90,
+    smoothingMs: 100,
+    settleEpsilon: 0.0015
+  };
+
   const adapter = globalThis.ChatNavAdapters?.[location.hostname];
   if (!adapter) {
     console.warn("[ChatNav] No adapter is configured for this site.");
@@ -27,81 +33,115 @@
       transform: translateY(-50%);
       pointer-events: none;
       color-scheme: light dark;
+
+      --accent-color: #4b8cff;
+      --marker-color: color-mix(in srgb, CanvasText 45%, transparent);
+      --marker-length: 22px;
+      --tick-scale: 0.5;
+      --max-shift: 10px;
+      --item-gap: 10px;
     }
-    :host(.left) .rail { border-radius: 0 8px 8px 0; }
+
     .rail {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 5px;
+      align-items: flex-end;
+      gap: var(--item-gap);
       max-height: 80vh;
       overflow-y: auto;
-      padding: 8px 7px;
+      padding: 10px 8px;
       border-radius: 8px 0 0 8px;
-      background: color-mix(in srgb, Canvas 88%, transparent);
+      background: color-mix(in srgb, Canvas 82%, transparent);
       box-shadow: 0 1px 8px rgb(0 0 0 / 18%);
       pointer-events: auto;
       scrollbar-width: none;
     }
     .rail::-webkit-scrollbar { display: none; }
+
+    :host(.left) .rail {
+      align-items: flex-start;
+      border-radius: 0 8px 8px 0;
+    }
+
     .tick {
       position: relative;
-      width: 14px;
-      height: 16px;
-      min-height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      height: 12px;
+      min-height: 12px;
       padding: 0;
       border: 0;
       background: transparent;
       cursor: pointer;
+      --effect: 0;
+      transform: translateX(calc(var(--effect, 0) * var(--max-shift) * -1));
     }
-    .tick::before {
+
+    :host(.left) .tick {
+      justify-content: flex-start;
+      transform: translateX(calc(var(--effect, 0) * var(--max-shift)));
+    }
+
+    .tick-marker {
+      display: block;
+      width: var(--marker-length);
+      height: 3px;
+      border-radius: 3px;
+      background: color-mix(in srgb, var(--accent-color) calc(var(--effect, 0) * 100%), var(--marker-color));
+      transform: translateY(-50%) scaleX(calc(0.65 + var(--effect, 0) * 0.55));
+      transform-origin: right center;
+    }
+    :host(.left) .tick-marker { transform-origin: left center; }
+    .tick:focus-visible { outline: none; }
+    .tick:focus-visible .tick-marker {
+      background: color-mix(in srgb, var(--accent-color) 70%, var(--marker-color));
+    }
+    .tick.labeled .tick-marker { display: none; }
+
+    .tick:not(:last-child)::after {
       content: "";
       position: absolute;
-      left: 0;
+      top: calc(100% + (var(--item-gap) - 2px) / 2);
       right: 0;
-      top: 50%;
-      height: 3px;
-      transform: translateY(-50%);
-      border-radius: 3px;
-      background: color-mix(in srgb, CanvasText 35%, transparent);
+      width: calc(var(--marker-length) * var(--tick-scale));
+      height: 2px;
+      border-radius: 2px;
+      background: color-mix(in srgb, var(--accent-color) calc(var(--effect, 0) * 100%), var(--marker-color));
+      transform: scaleX(calc(0.7 + var(--effect, 0) * 0.6));
+      transform-origin: right center;
     }
-    .tick.labeled {
-      width: auto;
-      min-width: 20px;
-      height: 18px;
-      min-height: 18px;
-      padding: 0 4px;
-      border-radius: 4px;
-      color: CanvasText;
-      font: 600 11px/18px system-ui, sans-serif;
-      text-align: center;
+    :host(.left) .tick:not(:last-child)::after {
+      right: auto;
+      left: 0;
+      transform-origin: left center;
     }
-    .tick.labeled::before {
-      display: none;
+
+    .tick-index {
+      display: block;
+      min-width: 1.6ch;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      line-height: 12px;
+      text-align: right;
+      color: color-mix(in srgb, var(--accent-color) calc(var(--effect, 0) * 100%), CanvasText);
+      opacity: calc(0.55 + var(--effect, 0) * 0.45);
     }
-    .tick.labeled:hover,
-    .tick.labeled:focus-visible,
-    .tick.labeled.active {
-      background: #4b8cff;
-      color: #ffffff;
-    }
-    .tick:hover::before, .tick:focus-visible::before, .tick.active::before {
-      background: #4b8cff;
-    }
-    .tick:focus-visible { outline: none; }
+    :host(.left) .tick-index { text-align: left; }
+
     .tooltip {
       position: fixed;
       right: 36px;
       width: max-content;
       max-width: 220px;
-      padding: 5px 9px;
-      border-radius: 6px;
-      background: CanvasText;
-      color: Canvas;
-      font: 12px/1.3 system-ui, sans-serif;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      padding: 7px 9px;
+      border-radius: 6px;
+      background: CanvasText;
+      color: Canvas;
+      font: 12px/1.4 system-ui, sans-serif;
       pointer-events: none;
       box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
     }
@@ -137,6 +177,12 @@
   const visibleMessages = new Set();
   const messageTicks = new Map();
 
+  // Proximity animation state (one shared rAF loop for every tick).
+  let proximityFrame = null;
+  let proximityLastTime = 0;
+  const proximityTargets = new Map();
+  const proximityValues = new Map();
+
   function resolveContainer() {
     const selectors = Array.isArray(adapter.container)
       ? adapter.container
@@ -166,6 +212,83 @@
       currentMessages.every((message, index) => message === nextMessages[index]);
   }
 
+  function now() {
+    if (typeof performance !== "undefined" && typeof performance.now === "function") {
+      return performance.now();
+    }
+    return Date.now();
+  }
+
+  function cancelProximityLoop() {
+    if (proximityFrame !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(proximityFrame);
+    }
+    proximityFrame = null;
+    proximityLastTime = 0;
+  }
+
+  function resetProximity() {
+    cancelProximityLoop();
+    proximityTargets.clear();
+    proximityValues.clear();
+  }
+
+  function startProximityLoop() {
+    if (proximityFrame !== null) return;
+    if (typeof requestAnimationFrame !== "function") return;
+    proximityLastTime = now();
+    proximityFrame = requestAnimationFrame(runProximityFrame);
+  }
+
+  function runProximityFrame(timestamp) {
+    proximityFrame = null;
+    const dt = Math.min(Math.max(timestamp - proximityLastTime, 0), 100);
+    proximityLastTime = timestamp;
+    const k = 1 - Math.exp(-dt / PROXIMITY.smoothingMs);
+    let settled = true;
+
+    rail.querySelectorAll(".tick").forEach((tick) => {
+      const target = Math.max(
+        proximityTargets.get(tick) || 0,
+        tick.classList.contains("active") ? 1 : 0
+      );
+      const current = proximityValues.get(tick) || 0;
+      const next = current + (target - current) * k;
+      if (Math.abs(target - next) >= PROXIMITY.settleEpsilon) settled = false;
+      proximityValues.set(tick, next);
+      tick.style.setProperty("--effect", next.toFixed(4));
+    });
+
+    if (settled) {
+      proximityLastTime = 0;
+      return;
+    }
+    proximityFrame = requestAnimationFrame(runProximityFrame);
+  }
+
+  function updateProximityTargets(clientY) {
+    rail.querySelectorAll(".tick").forEach((tick) => {
+      const bounds = tick.getBoundingClientRect();
+      const center = bounds.top + bounds.height / 2;
+      const distance = Math.abs(clientY - center);
+      const linear = Math.max(0, Math.min(1, 1 - distance / PROXIMITY.radius));
+      proximityTargets.set(tick, linear * linear * (3 - 2 * linear));
+    });
+    startProximityLoop();
+  }
+
+  function clearProximityTargets() {
+    proximityTargets.forEach((_value, tick) => proximityTargets.set(tick, 0));
+    startProximityLoop();
+  }
+
+  rail.addEventListener("pointermove", (event) => {
+    updateProximityTargets(event.clientY);
+  });
+  rail.addEventListener("pointerleave", () => {
+    clearProximityTargets();
+  });
+
   function applyActiveMessage(message) {
     if (!message) return;
     activeMessage = message;
@@ -179,6 +302,7 @@
         tick.removeAttribute("aria-current");
       }
     });
+    startProximityLoop();
   }
 
   function setActiveMessage(message) {
@@ -217,6 +341,16 @@
     }, { threshold: [0, 0.1, 0.5, 1] });
   }
 
+  function shortPromptText(message) {
+    const prompt = (message.innerText || message.textContent || "").replace(/\s+/g, " ").trim();
+    if (!prompt) return "";
+    const words = prompt.split(" ").filter(Boolean);
+    let short = words.slice(0, 5).join(" ");
+    if (words.length > 5) short += "…";
+    if (short.length > 36) short = `${short.slice(0, 35).trimEnd()}…`;
+    return short;
+  }
+
   function render(messages, force = false) {
     host.style.left = settings.side === "left" ? "0" : "auto";
     host.style.right = settings.side === "left" ? "auto" : "0";
@@ -225,6 +359,7 @@
       noMessagesTimer = setTimeout(() => {
         if (getMessages().length) return;
         host.remove();
+        resetProximity();
         currentMessages = [];
         activeObserver?.disconnect();
         visibleMessages.clear();
@@ -238,6 +373,7 @@
     host.classList.toggle("left", settings.side === "left");
     if (!settings.enabled) {
       host.remove();
+      resetProximity();
       return;
     }
 
@@ -249,28 +385,33 @@
     const rebuildCount = Number(host.dataset.rebuildCount || 0) + 1;
     host.dataset.rebuildCount = String(rebuildCount);
     rail.replaceChildren();
+    resetProximity();
     observeActiveMessages();
     messages.forEach((message, index) => {
       const tick = document.createElement("button");
       tick.className = "tick";
       tick.type = "button";
+
+      const marker = document.createElement("span");
+      marker.className = "tick-marker";
+      marker.setAttribute("aria-hidden", "true");
+      tick.append(marker);
+
       if (settings.showNumbers) {
         tick.classList.add("labeled");
-        tick.textContent = String(index + 1);
+        const indexLabel = document.createElement("span");
+        indexLabel.className = "tick-index";
+        indexLabel.textContent = String(index + 1);
+        tick.append(indexLabel);
       }
+
       tick.setAttribute("aria-label", `Go to prompt ${index + 1}`);
       messageTicks.set(message, tick);
 
       function showTooltip() {
         const bounds = tick.getBoundingClientRect();
-        const hostBounds = host.getBoundingClientRect();
-        const prompt = (message.innerText || message.textContent || "").replace(/\s+/g, " ").trim();
-        const words = prompt.split(" ").filter(Boolean);
-        const shortPreview = words.slice(0, 5).join(" ");
-        const tooltipText = words.length > 5 || shortPreview.length > 36
-          ? `${shortPreview.slice(0, 36).trimEnd()}...`
-          : shortPreview;
-        tooltip.style.top = `${Math.max(4, bounds.top - hostBounds.top + bounds.height / 2 - 16)}px`;
+        const tooltipText = shortPromptText(message);
+        tooltip.style.top = `${Math.max(4, bounds.top + bounds.height / 2 - 16)}px`;
         tooltip.style.left = settings.side === "left" ? "36px" : "auto";
         tooltip.style.right = settings.side === "left" ? "auto" : "36px";
         tooltip.textContent = tooltipText;
@@ -289,6 +430,7 @@
       activeObserver.observe(message);
     });
     updateActiveTick();
+    startProximityLoop();
 
     if (!host.isConnected) document.documentElement.append(host);
   }
@@ -301,6 +443,7 @@
     settings = { ...settings, ...nextSettings };
     if (!settings.enabled) {
       host.remove();
+      resetProximity();
       return;
     }
     render(getMessages(), true);

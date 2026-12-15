@@ -98,6 +98,33 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
   clearInterval(iv2);
   check("new prompt gets a tick while streaming continues", during === n0 + 1, `before=${n0} during=${during}`);
 
+  // --- LineSidebar-style rail: markers, cursor proximity, horizontal tooltip ---
+  const railEl = host().shadowRoot.querySelector(".rail");
+  check("every tick renders a .tick-marker", host().shadowRoot.querySelectorAll(".tick .tick-marker").length === during);
+
+  const firstTick = ticks()[0];
+  railEl.dispatchEvent(new w.MouseEvent("pointermove", { clientY: 10, bubbles: true }));
+  await sleep(300);
+  const effect = Number(firstTick.style.getPropertyValue("--effect") || 0);
+  check("pointer proximity drives --effect", effect > 0 && effect <= 1, `effect=${effect}`);
+
+  railEl.dispatchEvent(new w.MouseEvent("pointerleave", { bubbles: true }));
+  await sleep(1500);
+  const settledEffect = Number(ticks()[5].style.getPropertyValue("--effect") || 0);
+  check("proximity decays back toward zero", settledEffect < 0.05, `effect=${settledEffect}`);
+  const activeEffect = Number(firstTick.style.getPropertyValue("--effect") || 0);
+  check("active tick stays fully lit", activeEffect > 0.95, `effect=${activeEffect}`);
+
+  users()[0].innerHTML = "<p>alpha beta gamma delta epsilon zeta eta theta</p>";
+  firstTick.dispatchEvent(new w.MouseEvent("pointerenter", { bubbles: true }));
+  const tooltipEl = host().shadowRoot.querySelector(".tooltip");
+  check("tooltip shows on hover", tooltipEl.hidden === false);
+  check("tooltip keeps only the first five words", tooltipEl.textContent === "alpha beta gamma delta epsilon…",
+    `text="${tooltipEl.textContent}"`);
+  check("tooltip text is at most 36 chars", tooltipEl.textContent.length <= 36, `len=${tooltipEl.textContent.length}`);
+  firstTick.dispatchEvent(new w.MouseEvent("pointerleave", { bubbles: true }));
+  check("tooltip hides on leave", tooltipEl.hidden === true);
+
   // Switching to an empty chat removes the rail
   w.history.pushState({}, "", "/chat/xyz");
   w.document.getElementById("conversation").replaceChildren();
