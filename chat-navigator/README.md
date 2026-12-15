@@ -1,6 +1,6 @@
 # Chat Prompt Navigator
 
-Chat Prompt Navigator is a lightweight Chrome extension that adds a slim, scrollable rail to supported AI chat pages. Each dash represents a prompt you sent. Hover a dash to preview the prompt, click it to scroll to that message, and use the highlighted dash to see which prompt is currently in view. Dashes react to cursor proximity: nearby markers grow, brighten, and shift away from the edge, then settle back when the cursor leaves the rail.
+Chat Prompt Navigator is a lightweight Chrome extension that adds a slim, scrollable rail to supported AI chat pages. Each dash represents a prompt you sent. Hover a dash to preview the prompt, click it to scroll to that message, and use the highlighted dash to see which prompt is currently in view.
 
 Supported sites:
 

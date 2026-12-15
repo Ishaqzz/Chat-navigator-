@@ -7,7 +7,6 @@ Each dash on the rail represents a user prompt:
 - **Hover** a dash to preview the prompt text.
 - **Click** a dash to scroll that prompt into view.
 - The **highlighted dash** shows which prompt is currently in view.
-- Dashes **react to your cursor**: nearby markers grow, brighten, and shift away from the edge, then settle back when the cursor leaves.
 
 The extension runs entirely in the content script. It makes no network requests and sends no data anywhere.
 
