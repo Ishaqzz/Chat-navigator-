@@ -9,7 +9,7 @@ const html = fs.readFileSync(path.join(__dirname, "mock-chat.html"), "utf8");
 const adapters = fs.readFileSync(path.join(root, "chat-navigator", "adapters.js"), "utf8");
 const content = fs.readFileSync(path.join(root, "chat-navigator", "content.js"), "utf8");
 
-const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://claude.ai/chat/abc", pretendToBeVisual: true });
+const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://chatgpt.com/c/abc", pretendToBeVisual: true });
 const w = dom.window;
 
 // Stub chrome.storage
@@ -44,7 +44,7 @@ w.eval(content);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const host = () => w.document.querySelector("#chat-prompt-navigator");
 const ticks = () => host().shadowRoot.querySelectorAll(".tick");
-const users = () => w.document.querySelectorAll('[data-testid="user-message"]');
+const users = () => w.document.querySelectorAll('[data-conversation-role="user"]');
 const results = [];
 function check(name, ok, extra = "") {
   results.push(ok);
@@ -80,7 +80,7 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
 
   // Streaming into an assistant message must not rebuild the rail
   const before = Number(host().dataset.rebuildCount);
-  const lastAssistant = [...w.document.querySelectorAll('[data-testid="assistant-message"]')].pop();
+  const lastAssistant = [...w.document.querySelectorAll('[data-conversation-role="assistant"]')].pop();
   const p = lastAssistant.querySelector("p");
   const iv = setInterval(() => { p.textContent += " tok"; }, 50);
   await sleep(1500);
@@ -99,7 +99,7 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
   check("new prompt gets a tick while streaming continues", during === n0 + 1, `before=${n0} during=${during}`);
 
   // Switching to an empty chat removes the rail
-  w.history.pushState({}, "", "/chat/xyz");
+  w.history.pushState({}, "", "/c/xyz");
   w.document.getElementById("conversation").replaceChildren();
   await sleep(2300);
   check("empty chat removes the rail", host() === null);
@@ -143,8 +143,7 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
     adapterCfg["gemini.google.com"].virtualized === false &&
     adapterCfg["gemini.google.com"].userMsg.length === 1 &&
     adapterCfg["gemini.google.com"].container.join(",") === "main");
-  check("claude adapter: not virtualized (selector unverified, unchanged)",
-    adapterCfg["claude.ai"].virtualized === false && adapterCfg["claude.ai"].userMsg.length === 1);
+  check("claude adapter removed", adapterCfg["claude.ai"] === undefined);
 
   // Gemini: user-query inside main, 1 tick per prompt
   const gemW = createEnv("https://gemini.google.com/app/abc", mockGeminiHtml);

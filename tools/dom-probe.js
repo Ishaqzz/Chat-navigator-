@@ -1,10 +1,10 @@
 (() => {
   const candidates = {
-    userDataTestId: '[data-testid="user-message"]',
-    testIdContainingUser: '[data-testid*="user-message"]',
-    userFlag: '[data-is-user-message="true"]',
+    chatGptConversationRole: '[data-conversation-role="user"]',
+    chatGptBubble: '[data-user-message-bubble="true"]',
+    chatGptTranscriptKey: '[data-transcript-key^="user-message-"]',
     chatGptRole: '[data-message-author-role="user"]',
-    claudeContentClass: '[class*="font-user-message"]',
+    geminiUserQuery: "user-query",
     messageRoleUser: '[data-message-role="user"]',
     authorRoleUser: '[data-message-author-role="user"]'
   };

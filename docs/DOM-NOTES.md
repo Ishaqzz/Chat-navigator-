@@ -4,12 +4,11 @@ Status for the chat provider adapters. These notes do not mean that a selector i
 
 ## Claude
 
-**Status: unverified.** Selector kept as-is pending manual verification on a live site (checked 2026-12-16).
+**Status: removed from supported sites.**
 
 - Host: `claude.ai`
-- User-message selector: `[data-testid="user-message"]` (unverified)
-- Conversation container: `main`
-- Virtualized: `false`
+- The adapter was removed from `chat-navigator/adapters.js` and the host pattern was dropped from `chat-navigator/manifest.json`.
+- The former user-message selector (`[data-testid="user-message"]`) was never verified on a live site.
 - Research file: `research/claude.ai.json`
 
 ## ChatGPT

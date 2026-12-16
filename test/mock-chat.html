@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Claude-style ChatNav Mock</title>
+  <title>ChatGPT-style ChatNav Mock</title>
   <style>
     :root { color-scheme: light; font-family: Georgia, serif; }
     :root.dark { color-scheme: dark; background: #171717; color: #eee; }
@@ -29,10 +29,14 @@
       const message = document.createElement("article");
       message.className = `message ${isUser ? "user" : "assistant"}`;
       if (isUser) {
-        message.setAttribute("data-testid", "user-message");
-        message.setAttribute("data-is-user-message", "true");
+        message.setAttribute("data-conversation-role", "user");
+        message.setAttribute("data-user-message-bubble", "true");
+        message.setAttribute("data-transcript-key", `user-message-${index + 1}`);
+        message.setAttribute("data-virtualized-turn", "true");
       } else {
-        message.setAttribute("data-testid", "assistant-message");
+        message.setAttribute("data-conversation-role", "assistant");
+        message.setAttribute("data-transcript-key", `assistant-message-${index + 1}`);
+        message.setAttribute("data-virtualized-turn", "true");
       }
       message.innerHTML = `<h2>${isUser ? "User" : "Assistant"} message ${index + 1}</h2><p>${isUser ? "Prompt" : "Response"} content for message ${index + 1}. This is enough text to make the page scroll.</p>`;
       conversation.append(message);

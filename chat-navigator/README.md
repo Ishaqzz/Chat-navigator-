@@ -7,7 +7,7 @@ Supported sites:
 - [gemini.google.com](https://gemini.google.com/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
 
-The Claude entry in `adapters.js` is kept for reference only. Its selectors are unverified and Claude is no longer a focus of this project.
+The Claude adapter was removed. Only Gemini and ChatGPT are covered.
 
 The extension processes page content locally in the content script. It does not send data anywhere and makes no network requests.
 

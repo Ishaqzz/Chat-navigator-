@@ -2,13 +2,21 @@
   "use strict";
 
   const CONFIG = {
-    debounceMs: 400,
+    debounceMs: 150,
     urlPollMs: 750,
+    initialPollMs: 100,
+    initialPollDurationMs: 4000,
     defaultSettings: {
       enabled: true,
       side: "right",
       showNumbers: false
     }
+  };
+
+  const PROXIMITY = {
+    radius: 100,
+    smoothingMs: 90,
+    settleEpsilon: 0.002
   };
 
   const adapter = globalThis.ChatNavAdapters?.[location.hostname];
@@ -26,86 +34,140 @@
       z-index: 2147483647;
       transform: translateY(-50%);
       pointer-events: none;
-      color-scheme: light dark;
+      color-scheme: dark;
     }
-    :host(.left) .rail { border-radius: 0 8px 8px 0; }
+
+    :host(.left) {
+      left: 0;
+      right: auto;
+    }
+
     .rail {
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 5px;
+      align-items: flex-end;
+      gap: 14px;
       max-height: 80vh;
       overflow-y: auto;
-      padding: 8px 7px;
-      border-radius: 8px 0 0 8px;
-      background: color-mix(in srgb, Canvas 88%, transparent);
-      box-shadow: 0 1px 8px rgb(0 0 0 / 18%);
+      padding: 14px 16px;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      background: transparent;
       pointer-events: auto;
       scrollbar-width: none;
+      transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
     }
     .rail::-webkit-scrollbar { display: none; }
+
+    :host(.left) .rail { align-items: flex-start; }
+
+    .rail:hover,
+    .rail:focus-within {
+      background: #202124;
+      border-color: #303134;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    .tick-row {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 12px;
+      max-width: 100%;
+    }
+
+    :host(.left) .tick-row { justify-content: flex-start; }
+
     .tick {
-      position: relative;
-      width: 14px;
-      height: 16px;
-      min-height: 16px;
+      order: 2;
+      display: flex;
+      align-items: center;
+      gap: 6px;
       padding: 0;
       border: 0;
       background: transparent;
       cursor: pointer;
     }
-    .tick::before {
-      content: "";
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: 50%;
-      height: 3px;
-      transform: translateY(-50%);
-      border-radius: 3px;
-      background: color-mix(in srgb, CanvasText 35%, transparent);
-    }
-    .tick.labeled {
-      width: auto;
-      min-width: 20px;
-      height: 18px;
-      min-height: 18px;
-      padding: 0 4px;
-      border-radius: 4px;
-      color: CanvasText;
-      font: 600 11px/18px system-ui, sans-serif;
-      text-align: center;
-    }
-    .tick.labeled::before {
-      display: none;
-    }
-    .tick.labeled:hover,
-    .tick.labeled:focus-visible,
-    .tick.labeled.active {
-      background: #4b8cff;
-      color: #ffffff;
-    }
-    .tick:hover::before, .tick:focus-visible::before, .tick.active::before {
-      background: #4b8cff;
-    }
+
+    :host(.left) .tick { order: 1; }
+
     .tick:focus-visible { outline: none; }
-    .tooltip {
-      position: fixed;
-      right: 36px;
-      width: max-content;
-      max-width: 220px;
-      padding: 5px 9px;
-      border-radius: 6px;
-      background: CanvasText;
-      color: Canvas;
-      font: 12px/1.3 system-ui, sans-serif;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      pointer-events: none;
-      box-shadow: 0 2px 10px rgb(0 0 0 / 20%);
+    .tick:focus-visible .tick-dash {
+      background: #669DF6;
+      box-shadow: 0 0 6px rgba(102, 157, 246, 0.55);
     }
-    .tooltip[hidden] { display: none; }
+
+    .tick-dash {
+      order: 2;
+      display: block;
+      width: calc(10px + var(--effect, 0) * 8px);
+      height: calc(2.5px + var(--effect, 0) * 1px);
+      border-radius: 2px;
+      background: color-mix(in srgb, #669DF6 calc(var(--effect, 0) * 100%), #5F6368);
+      box-shadow: 0 0 calc(var(--effect, 0) * 8px) rgba(102, 157, 246, calc(var(--effect, 0) * 0.6));
+      transition: width 0.12s ease, height 0.12s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    :host(.left) .tick-dash { order: 1; }
+
+    .tick-row:hover .tick-dash { background: #9AA0A6; }
+
+    .tick[aria-current="location"] .tick-dash,
+    .tick-row.is-active .tick-dash {
+      width: 14px;
+      background: #669DF6;
+      box-shadow: 0 0 6px rgba(102, 157, 246, 0.55);
+    }
+
+    .tick-index {
+      order: 1;
+      max-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      color: #9AA0A6;
+      font: 500 11px/1.3 ui-monospace, SFMono-Regular, Menlo, monospace;
+      opacity: 0;
+      transition: max-width 0.22s ease, opacity 0.18s ease, color 0.18s ease;
+    }
+
+    :host(.left) .tick-index { order: 2; }
+
+    .rail:hover .tick-index,
+    .rail:focus-within .tick-index {
+      max-width: 3ch;
+      opacity: 1;
+    }
+
+    .tick-row.is-active .tick-index { color: #669DF6; font-weight: 600; }
+
+    .tick-preview {
+      order: 1;
+      max-width: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      color: #9AA0A6;
+      font: 500 13px/1.3 system-ui, -apple-system, sans-serif;
+      text-align: right;
+      opacity: 0;
+      pointer-events: none;
+      transition: max-width 0.24s ease, opacity 0.18s ease, color 0.18s ease;
+    }
+
+    :host(.left) .tick-preview { order: 2; text-align: left; }
+
+    .rail:hover .tick-preview,
+    .rail:focus-within .tick-preview {
+      max-width: 220px;
+      opacity: 1;
+    }
+
+    .tick-row:hover .tick-preview { color: #E8EAED; }
+
+    .tick-row.is-active .tick-preview {
+      color: #669DF6;
+      font-weight: 600;
+    }
   `;
 
   const host = document.createElement("div");
@@ -120,12 +182,6 @@
   rail.setAttribute("aria-label", "User prompts");
   shadow.append(rail);
 
-  const tooltip = document.createElement("div");
-  tooltip.className = "tooltip";
-  tooltip.setAttribute("role", "tooltip");
-  tooltip.hidden = true;
-  shadow.append(tooltip);
-
   let currentMessages = [];
   let settings = { ...CONFIG.defaultSettings };
   let noMessagesTimer;
@@ -136,6 +192,89 @@
   let currentUrl = location.href;
   const visibleMessages = new Set();
   const messageTicks = new Map();
+
+  // Proximity wave animation state
+  let proximityFrame = null;
+  let proximityLastTime = 0;
+  const proximityTargets = new Map();
+  const proximityValues = new Map();
+
+  function now() {
+    return typeof performance !== "undefined" && performance.now
+      ? performance.now()
+      : Date.now();
+  }
+
+  function cancelProximityLoop() {
+    if (proximityFrame !== null && typeof cancelAnimationFrame === "function") {
+      cancelAnimationFrame(proximityFrame);
+    }
+    proximityFrame = null;
+    proximityLastTime = 0;
+  }
+
+  function resetProximity() {
+    cancelProximityLoop();
+    proximityTargets.clear();
+    proximityValues.clear();
+  }
+
+  function startProximityLoop() {
+    if (proximityFrame !== null) return;
+    if (typeof requestAnimationFrame !== "function") return;
+    proximityLastTime = now();
+    proximityFrame = requestAnimationFrame(runProximityFrame);
+  }
+
+  function runProximityFrame(timestamp) {
+    proximityFrame = null;
+    const dt = Math.min(Math.max(timestamp - proximityLastTime, 0), 100);
+    proximityLastTime = timestamp;
+    const k = 1 - Math.exp(-dt / PROXIMITY.smoothingMs);
+    let settled = true;
+
+    rail.querySelectorAll(".tick-row").forEach((row) => {
+      const target = Math.max(
+        proximityTargets.get(row) || 0,
+        row.classList.contains("is-active") ? 0.6 : 0
+      );
+      const current = proximityValues.get(row) || 0;
+      const next = current + (target - current) * k;
+      if (Math.abs(target - next) >= PROXIMITY.settleEpsilon) settled = false;
+      proximityValues.set(row, next);
+      row.style.setProperty("--effect", next.toFixed(4));
+    });
+
+    if (settled) {
+      proximityLastTime = 0;
+      return;
+    }
+    proximityFrame = requestAnimationFrame(runProximityFrame);
+  }
+
+  function updateProximityTargets(clientY) {
+    rail.querySelectorAll(".tick-row").forEach((row) => {
+      const bounds = row.getBoundingClientRect();
+      const center = bounds.top + bounds.height / 2;
+      const distance = Math.abs(clientY - center);
+      const linear = Math.max(0, Math.min(1, 1 - distance / PROXIMITY.radius));
+      // Smoothstep for natural falloff
+      proximityTargets.set(row, linear * linear * (3 - 2 * linear));
+    });
+    startProximityLoop();
+  }
+
+  function clearProximityTargets() {
+    proximityTargets.forEach((_v, row) => proximityTargets.set(row, 0));
+    startProximityLoop();
+  }
+
+  rail.addEventListener("pointermove", (event) => {
+    updateProximityTargets(event.clientY);
+  });
+  rail.addEventListener("pointerleave", () => {
+    clearProximityTargets();
+  });
 
   function resolveContainer() {
     const selectors = Array.isArray(adapter.container)
@@ -166,12 +305,30 @@
       currentMessages.every((message, index) => message === nextMessages[index]);
   }
 
+  function previewText(message, index) {
+    const raw = (message.innerText || message.textContent || "").replace(/\s+/g, " ").trim();
+    if (!raw) {
+      const hasImage = message.querySelector?.("img, picture, [role='img']");
+      return hasImage ? "image.png" : `Prompt ${index + 1}`;
+    }
+
+    const words = raw.split(" ").filter(Boolean);
+    let preview = words.slice(0, 5).join(" ");
+    let truncated = words.length > 5;
+    if (preview.length > 32) {
+      preview = preview.slice(0, 29).trimEnd();
+      truncated = true;
+    }
+    return truncated ? `${preview}...` : preview;
+  }
+
   function applyActiveMessage(message) {
     if (!message) return;
     activeMessage = message;
     messageTicks.forEach((tick, candidate) => {
       const active = candidate === activeMessage;
       tick.classList.toggle("active", active);
+      tick.closest(".tick-row")?.classList.toggle("is-active", active);
       if (active) {
         tick.setAttribute("aria-current", "location");
         host.dataset.activeTick = String(currentMessages.indexOf(candidate) + 1);
@@ -179,6 +336,7 @@
         tick.removeAttribute("aria-current");
       }
     });
+    startProximityLoop();
   }
 
   function setActiveMessage(message) {
@@ -225,6 +383,7 @@
       noMessagesTimer = setTimeout(() => {
         if (getMessages().length) return;
         host.remove();
+        resetProximity();
         currentMessages = [];
         activeObserver?.disconnect();
         visibleMessages.clear();
@@ -238,6 +397,7 @@
     host.classList.toggle("left", settings.side === "left");
     if (!settings.enabled) {
       host.remove();
+      resetProximity();
       return;
     }
 
@@ -249,46 +409,46 @@
     const rebuildCount = Number(host.dataset.rebuildCount || 0) + 1;
     host.dataset.rebuildCount = String(rebuildCount);
     rail.replaceChildren();
+    resetProximity();
     observeActiveMessages();
     messages.forEach((message, index) => {
+      const row = document.createElement("div");
+      row.className = "tick-row";
+
       const tick = document.createElement("button");
       tick.className = "tick";
       tick.type = "button";
+
+      const dash = document.createElement("span");
+      dash.className = "tick-dash";
+      dash.setAttribute("aria-hidden", "true");
+      tick.append(dash);
+
       if (settings.showNumbers) {
-        tick.classList.add("labeled");
-        tick.textContent = String(index + 1);
+        const indexLabel = document.createElement("span");
+        indexLabel.className = "tick-index";
+        indexLabel.textContent = String(index + 1);
+        tick.append(indexLabel);
       }
+
       tick.setAttribute("aria-label", `Go to prompt ${index + 1}`);
       messageTicks.set(message, tick);
 
-      function showTooltip() {
-        const bounds = tick.getBoundingClientRect();
-        const hostBounds = host.getBoundingClientRect();
-        const prompt = (message.innerText || message.textContent || "").replace(/\s+/g, " ").trim();
-        const words = prompt.split(" ").filter(Boolean);
-        const shortPreview = words.slice(0, 5).join(" ");
-        const tooltipText = words.length > 5 || shortPreview.length > 36
-          ? `${shortPreview.slice(0, 36).trimEnd()}...`
-          : shortPreview;
-        tooltip.style.top = `${Math.max(4, bounds.top - hostBounds.top + bounds.height / 2 - 16)}px`;
-        tooltip.style.left = settings.side === "left" ? "36px" : "auto";
-        tooltip.style.right = settings.side === "left" ? "auto" : "36px";
-        tooltip.textContent = tooltipText;
-        tooltip.hidden = !tooltip.textContent;
-      }
+      const preview = document.createElement("span");
+      preview.className = "tick-preview";
+      preview.textContent = previewText(message, index);
 
-      tick.addEventListener("pointerenter", showTooltip);
-      tick.addEventListener("pointerleave", () => { tooltip.hidden = true; });
-      tick.addEventListener("focus", showTooltip);
-      tick.addEventListener("blur", () => { tooltip.hidden = true; });
       tick.addEventListener("click", () => {
         setActiveMessage(message);
         message.scrollIntoView({ behavior: "smooth", block: "start" });
       });
-      rail.append(tick);
+
+      row.append(tick, preview);
+      rail.append(row);
       activeObserver.observe(message);
     });
     updateActiveTick();
+    startProximityLoop();
 
     if (!host.isConnected) document.documentElement.append(host);
   }
@@ -301,6 +461,7 @@
     settings = { ...settings, ...nextSettings };
     if (!settings.enabled) {
       host.remove();
+      resetProximity();
       return;
     }
     render(getMessages(), true);
@@ -360,6 +521,25 @@
     currentMessages[nextIndex].scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
+  // Fast initial polling: check for messages every 100ms for first 4 seconds.
+  // This catches SPA-rendered content much faster than MutationObserver + debounce.
+  function startInitialPolling() {
+    const startTime = now();
+    const pollInterval = setInterval(() => {
+      const elapsed = now() - startTime;
+      if (elapsed >= CONFIG.initialPollDurationMs) {
+        clearInterval(pollInterval);
+        return;
+      }
+      const messages = getMessages();
+      if (messages.length) {
+        clearInterval(pollInterval);
+        render(messages);
+      }
+    }, CONFIG.initialPollMs);
+  }
+
   refresh();
+  startInitialPolling();
   observeDocument();
 })();

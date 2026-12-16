@@ -15,7 +15,7 @@ The extension runs entirely in the content script. It makes no network requests 
 - [gemini.google.com](https://gemini.google.com/) (primary target)
 - [chatgpt.com](https://chatgpt.com/)
 
-The Claude adapter is kept in `chat-navigator/adapters.js` for reference only. Its selectors are unverified and Claude is no longer a focus of this project.
+The Claude adapter was removed. Only Gemini and ChatGPT are covered.
 
 ## Install
 
@@ -102,7 +102,7 @@ Confirm the result contains one element per user prompt and no assistant respons
 ## Roadmap
 
 - Search prompts
-- Bookmark prompts
+  - Bookmark prompts
 - Add ticks for AI responses
 
 ## License
