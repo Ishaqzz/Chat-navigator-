@@ -19,13 +19,19 @@ The Claude adapter was removed. Only Gemini and ChatGPT are covered.
 
 ## Install
 
-1. Clone or download this repository.
-2. Open `chrome://extensions` in Chrome.
-3. Turn on **Developer mode**.
-4. Click **Load unpacked** and select the `chat-navigator` folder.
+### Download the package
+
+1. Download `chat-prompt-navigator-v1.1.0.zip` from the [latest release](https://github.com/Ishaqzz/Chat-navigator-/releases/latest).
+2. Unzip it into a folder you want to keep.
+3. Open `chrome://extensions` in Chrome and turn on **Developer mode**.
+4. Click **Load unpacked** and select the unzipped folder (the one containing `manifest.json`).
 5. Open a supported chat and use the extension icon to configure the rail.
 
-There is no build step and no runtime dependencies.
+### From source
+
+Clone this repository, then load the `chat-navigator` folder with **Load unpacked** at `chrome://extensions`. There is no build step and no runtime dependencies.
+
+To rebuild the downloadable ZIP yourself, run `npm run package`. The output is written to `dist/chat-prompt-navigator-v<version>.zip`.
 
 ## Usage and settings
 

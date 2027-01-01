@@ -1,4 +1,5 @@
 node_modules/
+dist/
 test/chrome-profile/
 test-output.txt
 *.log

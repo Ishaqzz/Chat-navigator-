@@ -19,10 +19,10 @@ The extension processes page content locally in the content script. It does not 
 
 ## Install
 
-1. Download or clone this project.
+1. Download `chat-prompt-navigator-v1.1.0.zip` from the [latest release](https://github.com/Ishaqzz/Chat-navigator-/releases/latest) and unzip it, or clone this repository.
 2. Open `chrome://extensions` in Chrome.
 3. Turn on **Developer mode**.
-4. Select **Load unpacked** and choose the `chat-navigator` folder.
+4. Select **Load unpacked** and choose the unzipped folder (or the `chat-navigator` folder when installing from source).
 5. Open a supported chat. Use the extension action to enable or disable the rail, change its side, or show prompt numbers.
 
 ## Find a selector with DevTools

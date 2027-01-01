@@ -1,10 +1,12 @@
 {
   "name": "extention",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Chrome extension that adds a prompt navigation rail to AI chat pages",
   "license": "MIT",
   "scripts": {
-    "test": "node test/logic.test.js"
+    "test": "node test/logic.test.js",
+    "package": "node tools/package.js",
+    "release": "npm test && npm run package"
   },
   "devDependencies": {
     "jsdom": "^26.1.0"
