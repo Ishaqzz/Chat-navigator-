@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>ChatGPT-style Virtualized ChatNav Mock</title>
+</head>
+<body>
+  <main id="conversation">
+    <div id="scroller" style="overflow-y: auto; height: 600px;">
+      <div id="spacer" style="position: relative;"></div>
+    </div>
+  </main>
+  <script>
+    const scroller = document.getElementById("scroller");
+    const spacer = document.getElementById("spacer");
+    const TOTAL = 8;
+    const ITEM_HEIGHT = 400;
+    const VIEWPORT = 600;
+    let currentTop = 2000;
+
+    Object.defineProperty(scroller, "scrollHeight", {
+      get: () => TOTAL * ITEM_HEIGHT,
+      configurable: true
+    });
+    Object.defineProperty(scroller, "clientHeight", {
+      get: () => VIEWPORT,
+      configurable: true
+    });
+    Object.defineProperty(scroller, "scrollTop", {
+      get: () => currentTop,
+      set: (value) => {
+        const max = TOTAL * ITEM_HEIGHT - VIEWPORT;
+        currentTop = Math.max(0, Math.min(max, Number(value) || 0));
+        mountWindow();
+      },
+      configurable: true
+    });
+    scroller.getBoundingClientRect = () => ({
+      top: 0, left: 0, right: 800, bottom: VIEWPORT,
+      width: 800, height: VIEWPORT, x: 0, y: 0, toJSON() {}
+    });
+
+    function mountWindow() {
+      const start = Math.floor(currentTop / ITEM_HEIGHT);
+      const end = Math.min(TOTAL, start + 3);
+      spacer.replaceChildren();
+      for (let i = start; i < end; i += 1) {
+        const item = document.createElement("article");
+        item.setAttribute("data-conversation-role", "user");
+        item.setAttribute("data-transcript-key", `user-message-${i + 1}`);
+
+        const label = document.createElement("span");
+        label.className = "visually-hidden";
+        label.textContent = "You said:";
+
+        const paragraph = document.createElement("p");
+        paragraph.textContent = `Prompt number ${i + 1} content here`;
+        item.append(label, paragraph);
+
+        const top = (i * ITEM_HEIGHT + 50) - currentTop;
+        item.getBoundingClientRect = () => ({
+          top, left: 0, right: 700, bottom: top + 120,
+          width: 700, height: 120, x: 0, y: top, toJSON() {}
+        });
+        spacer.append(item);
+      }
+    }
+
+    mountWindow();
+  </script>
+</body>
+</html>

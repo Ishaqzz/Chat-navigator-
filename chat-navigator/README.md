@@ -54,7 +54,7 @@ Settings are stored with `chrome.storage.sync` and applied live in open tabs.
 ## Known limitations
 
 - Site markup and selectors can drift. Verify adapters after major site updates.
-- Virtualized chat lists may only expose currently mounted prompts in the DOM, so the rail cannot navigate to prompts that are not rendered.
+- On virtualized chats the rail scans the scroll container on load to collect the full conversation. Very long chats may take a moment to finish indexing, and prompts not currently rendered are navigated to by their saved scroll offset.
 - The current active marker uses viewport visibility; nested or independently scrolling site layouts may affect which prompt is considered active.
 
 ## Roadmap

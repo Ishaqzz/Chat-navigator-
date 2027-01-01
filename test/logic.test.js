@@ -139,8 +139,8 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
     adapterCfg["chatgpt.com"].virtualized === true &&
     adapterCfg["chatgpt.com"].userMsg.length === 4 &&
     adapterCfg["chatgpt.com"].container.join(",") === "main");
-  check("gemini adapter: not virtualized, single selector in main",
-    adapterCfg["gemini.google.com"].virtualized === false &&
+  check("gemini adapter: virtualized, single selector in main",
+    adapterCfg["gemini.google.com"].virtualized === true &&
     adapterCfg["gemini.google.com"].userMsg.length === 1 &&
     adapterCfg["gemini.google.com"].container.join(",") === "main");
   check("claude adapter removed", adapterCfg["claude.ai"] === undefined);
@@ -186,6 +186,39 @@ const key = (k) => new w.KeyboardEvent("keydown", { key: k, altKey: true, bubble
   await sleep(100);
   check("chatgpt first selector wins over legacy (2 ticks, not 5)", envTicks(precW).length === 2,
     `ticks=${envTicks(precW).length}`);
+
+  // A "You said" screen-reader label must not appear in previews
+  const labelW = createEnv("https://gemini.google.com/app/xyz",
+    `<!doctype html><body><main><user-query><span class="visually-hidden">You said:</span><p>Explain quantum computing simply</p></user-query><user-query>You said hello there friend</user-query><user-query>You said:</user-query><user-query><button>Edit</button><span class="cdk-visually-hidden">You said</span><p>Build a REST API</p></user-query></main></body>`);
+  await sleep(100);
+  const labelPreviews = [...labelW.document.querySelector("#chat-prompt-navigator").shadowRoot.querySelectorAll(".tick-preview")]
+    .map((el) => el.textContent);
+  check("preview strips leading 'You said' label and shows first two words",
+    labelPreviews[0] === "Explain quantum..." &&
+    labelPreviews[1] === "hello there..." &&
+    labelPreviews[2] === "Prompt 3" &&
+    labelPreviews[3] === "Build a...",
+    JSON.stringify(labelPreviews));
+
+  // Virtualized ChatGPT-style chat: only 3 prompts are mounted at a time,
+  // but the rail should cover the full conversation after scanning.
+  const mockVirtualHtml = fs.readFileSync(path.join(__dirname, "mock-chatgpt-virtualized.html"), "utf8");
+  const virtW = createEnv("https://chatgpt.com/c/virtual", mockVirtualHtml);
+  await sleep(100);
+  const initialMounted = virtW.document.querySelectorAll('[data-conversation-role="user"]').length;
+  check("virtualized chat initially mounts only 3 prompts", initialMounted === 3, `mounted=${initialMounted}`);
+  await sleep(1500);
+  const virtTicks = envTicks(virtW);
+  check("virtualized scan builds rail for all 8 prompts", virtTicks.length === 8, `ticks=${virtTicks.length}`);
+  const virtPreviews = [...virtW.document.querySelector("#chat-prompt-navigator").shadowRoot.querySelectorAll(".tick-preview")]
+    .map((el) => el.textContent);
+  check("virtualized previews cover first through last prompt",
+    virtPreviews[0] === "Prompt number..." && virtPreviews[7] === "Prompt number...",
+    JSON.stringify([virtPreviews[0], virtPreviews[7]]));
+  virtTicks[0].click();
+  await sleep(200);
+  const jumpedKey = virtW.__scrolled?.getAttribute("data-transcript-key");
+  check("virtualized tick click reaches an unmounted prompt", jumpedKey === "user-message-1", `key=${jumpedKey}`);
 
   const ok = results.every(Boolean);
   console.log(ok ? "ALL PASS" : "SOME FAIL");

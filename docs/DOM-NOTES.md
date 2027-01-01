@@ -22,7 +22,7 @@ Status for the chat provider adapters. These notes do not mean that a selector i
   3. `[data-transcript-key^="user-message-"]`
   4. `[data-message-author-role="user"]` (legacy trailing fallback; currently matches `0`)
 - Conversation container: `main`
-- Virtualized: `true` — the DOM exposes `[data-virtualized-turn]` attributes, but the prompt count did not change in the tested 4-prompt thread. No unmounted-prompt caching yet: the rail only sees currently mounted prompts.
+- Virtualized: `true` — the DOM exposes `[data-virtualized-turn]` attributes. In long threads only a few turns stay mounted at once, so the content script scans the scroll container from top to bottom and caches unmounted prompts. The rail then covers the full conversation and can jump to cached prompts that are not currently rendered.
 - Research file: `research/chatgpt.com.json`
 
 ## Gemini

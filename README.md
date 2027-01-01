@@ -96,7 +96,7 @@ Confirm the result contains one element per user prompt and no assistant respons
 ## Known limitations
 
 - Site markup changes can break selectors; adapters may need updates after major site redesigns.
-- Virtualized chat lists may only expose currently mounted prompts, so the rail cannot navigate to prompts that are not rendered.
+- On virtualized chats the rail scans the scroll container on load to collect the full conversation. Very long chats may take a moment to finish indexing, and prompts not currently rendered are navigated to by their saved scroll offset.
 - Active prompt detection is based on viewport visibility and may be affected by nested scrolling layouts.
 
 ## Roadmap

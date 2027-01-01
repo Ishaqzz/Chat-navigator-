@@ -14,7 +14,7 @@
     "gemini.google.com": {
       userMsg: ["user-query"],
       container: ["main"],
-      virtualized: false
+      virtualized: true
     }
   };
 
